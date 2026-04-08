@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>С Днём Рождения, Света!</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      font-family: Georgia, serif;
+    }
+
+    body {
+      min-height: 100dvh;
+      background: linear-gradient(160deg, #fdf2f8 0%, #fce7f3 45%, #fef9c3 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px 40px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #c {
+      display: block;
+      touch-action: none;
+    }
+
+    #msg {
+      text-align: center;
+      margin-top: 22px;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 1.6s ease, transform 1.6s ease;
+      max-width: 460px;
+      width: 100%;
+      padding: 0 12px;
+    }
+    #msg.on { opacity: 1; transform: translateY(0); }
+
+    .mt {
+      font-family: Georgia, serif;
+      font-size: clamp(20px, 5vw, 28px);
+      color: #881337;
+      font-weight: 500;
+      letter-spacing: .4px;
+      margin-bottom: 10px;
+    }
+    .mb {
+      font-family: Georgia, serif;
+      font-size: clamp(13px, 3.2vw, 16px);
+      color: #be185d;
+      font-style: italic;
+      line-height: 1.9;
+    }
+
+    #ptcl {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      overflow: hidden;
+    }
+
+    @keyframes rise {
+      0%   { opacity: 0;   transform: translateY(0)      scale(.3)  rotate(0deg); }
+      15%  { opacity: 1; }
+      80%  { opacity: .7; }
+      100% { opacity: 0;   transform: translateY(-300px) scale(1.3) rotate(40deg); }
+    }
+
+    @keyframes fall {
+      0%   { opacity: 0;   transform: translateY(-20px) rotate(0deg); }
+      10%  { opacity: .9; }
+      100% { opacity: 0;   transform: translateY(130vh) rotate(720deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="c"></canvas>
+
+  <div id="msg">
+    <div class="mt">С Днём Рождения, Света!</div>
+    <div class="mb">
+      Пусть каждый день будет наполнен<br>
+      радостью, любовью и вдохновением!
+    </div>
+  </div>
+
+  <div id="ptcl"></div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx    = canvas.getContext('2d');
+
+    const SZ = Math.min(380, window.innerWidth - 24);
+    canvas.width  = SZ;
+    canvas.height = Math.round(SZ * 1.32);
+
+    const W  = canvas.width;
+    const H  = canvas.height;
+    const cx = W / 2;
+    const sc = SZ / 320;
+
+    const STOP = H - 18 * sc;
+    const STIP = Math.round(105 * sc);
+    const SLEN = STOP - STIP;
+
+    function ei(x) { return x < .5 ? 2*x*x : 1 - Math.pow(-2*x+2, 2)/2; }
+    function cl(x) { return Math.max(0, Math.min(1, x)); }
+    function ph(s, d) { return ei(cl((tick - s) / d)); }
+
+    /* ── Stem ── */
+    function drawStem(p) {
+      if (p <= 0) return;
+      const yTop = STOP - p * SLEN;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx, STOP);
+      ctx.bezierCurveTo(
+        cx + 22*sc, (STOP*2 + yTop) / 3,
+        cx - 14*sc, (STOP + yTop*2) / 3,
+        cx, yTop
+      );
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth   = 7 * sc;
+      ctx.lineCap     = 'round';
+      ctx.stroke();
+      /* блик на стебле */
+      ctx.beginPath();
+      ctx.moveTo(cx, STOP);
+      ctx.bezierCurveTo(
+        cx + 22*sc, (STOP*2 + yTop) / 3,
+        cx - 14*sc, (STOP + yTop*2) / 3,
+        cx, yTop
+      );
+      ctx.strokeStyle = 'rgba(134,239,172,.45)';
+      ctx.lineWidth   = 2 * sc;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* ── Leaf ── */
+    function drawLeaf(p, side, ay) {
+      if (p <= 0) return;
+      const d = side === 'left' ? -1 : 1;
+      ctx.save();
+      ctx.translate(cx, ay);
+      ctx.scale(p * d, p);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo( 8*sc, -20*sc, 42*sc, -26*sc, 56*sc, -8*sc);
+      ctx.bezierCurveTo(42*sc,  10*sc,  8*sc,   7*sc,      0,     0);
+      ctx.fillStyle = '#16a34a';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(56*sc, -8*sc);
+      ctx.strokeStyle = 'rgba(187,247,208,.7)';
+      ctx.lineWidth   = 1.2 * sc;
+      ctx.stroke();
+      for (let i = 1; i <= 3; i++) {
+        const t2 = i / 4;
+        ctx.beginPath();
+        ctx.moveTo(t2 * 56*sc, -t2 * 8*sc);
+        ctx.lineTo(t2 * 56*sc + d * 14*sc, -t2 * 8*sc - 12*sc);
+        ctx.strokeStyle = 'rgba(187,247,208,.5)';
+        ctx.lineWidth   = .8 * sc;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /* ── Petal shape (teardrop) ── */
+    function petalPath(len, wid) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-wid*.55, -len*.3, -wid*.5, -len*.75, 0, -len);
+      ctx.bezierCurveTo( wid*.55, -len*.75,  wid*.5, -len*.3,  0,    0);
+    }
+
+    /* ── Petals: 10 outer + 5 inner ── */
+    function drawPetals(p) {
+      if (p <= 0) return;
+      const colors = [
+        '#f472b6','#fb7185','#f9a8d4','#fda4af','#f472b6',
+        '#fb7185','#f9a8d4','#fda4af','#f472b6','#fb7185'
+      ];
+      const pLen = 46*sc*p;
+      const pWid = 20*sc*p;
+
+      for (let i = 0; i < 10; i++) {
+        const ang  = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        const dist = pLen * .45;
+        ctx.save();
+        ctx.translate(cx + Math.cos(ang)*dist, STIP + Math.sin(ang)*dist);
+        ctx.rotate(ang + Math.PI / 2);
+        petalPath(pLen, pWid);
+        ctx.fillStyle   = colors[i];
+        ctx.globalAlpha = .88;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -pLen * .85);
+        ctx.strokeStyle = 'rgba(253,164,175,.6)';
+        ctx.lineWidth   = .8 * sc;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const pLen2 = 28*sc*p;
+      const pWid2 = 12*sc*p;
+      for (let i = 0; i < 5; i++) {
+        const ang  = (i / 5 + .1) * Math.PI * 2 - Math.PI / 2;
+        const dist = pLen2 * .4;
+        ctx.save();
+        ctx.translate(cx + Math.cos(ang)*dist, STIP + Math.sin(ang)*dist);
+        ctx.rotate(ang + Math.PI / 2);
+        petalPath(pLen2, pWid2);
+        ctx.fillStyle   = '#fce7f3';
+        ctx.globalAlpha = .75;
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /* ── Stamens ── */
+    function drawStamens(p) {
+      if (p <= 0) return;
+      const N = 14;
+      const R = 14 * sc * p;
+      for (let i = 0; i < N; i++) {
+        const ang = (i / N) * Math.PI * 2;
+        const x1  = cx + Math.cos(ang) * R * .3;
+        const y1  = STIP + Math.sin(ang) * R * .3;
+        const x2  = cx + Math.cos(ang) * R;
+        const y2  = STIP + Math.sin(ang) * R;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth   = 1 * sc;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x2, y2, 2*sc*p, 0, Math.PI * 2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    /* ── Center ── */
+    function drawCenter(p) {
+      if (p <= 0) return;
+      [
+        { r: 18*sc, f: '#fbbf24' },
+        { r: 13*sc, f: '#f59e0b' },
+        { r:  8*sc, f: '#fde68a' },
+        { r:  4*sc, f: '#fef3c7' }
+      ].forEach(({ r, f }) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, STIP, r * p, 0, Math.PI * 2);
+        ctx.fillStyle = f;
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    /* ── Dewdrops ── */
+    function drawDew(p) {
+      if (p <= 0) return;
+      [
+        { a: -Math.PI/2 + .3, d: 30*sc },
+        { a:  Math.PI/4,      d: 28*sc },
+        { a:  Math.PI + .5,   d: 26*sc }
+      ].forEach(({ a, d }) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(
+          cx   + Math.cos(a) * d * p,
+          STIP + Math.sin(a) * d * p,
+          3.5 * sc * p, 0, Math.PI * 2
+        );
+        ctx.fillStyle = 'rgba(255,255,255,.75)';
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    /* ── Shimmer ring ── */
+    function drawShimmer(p) {
+      if (p <= 0) return;
+      const r = 62 * sc * p;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, STIP, r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(251,207,232,${.18 * p})`;
+      ctx.lineWidth   = 12 * sc;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, STIP, r * 1.22, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(254,240,138,${.12 * p})`;
+      ctx.lineWidth   = 8 * sc;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* ── Timeline (frames at ~60fps) ── */
+    const TL = {
+      stem: { s:   0, d: 80 },
+      l1:   { s:  70, d: 40 },
+      l2:   { s: 100, d: 40 },
+      pet:  { s: 138, d: 85 },
+      stam: { s: 210, d: 35 },
+      cent: { s: 215, d: 40 },
+      dew:  { s: 245, d: 30 },
+      shim: { s: 250, d: 40 },
+      msg:  { s: 295 }
+    };
+
+    let tick = 0, msgShown = false;
+
+    function loop() {
+      ctx.clearRect(0, 0, W, H);
+      drawShimmer (ph(TL.shim.s, TL.shim.d));
+      drawStem    (ph(TL.stem.s, TL.stem.d));
+      drawLeaf    (ph(TL.l1.s,  TL.l1.d),  'left',  STOP - SLEN * .40);
+      drawLeaf    (ph(TL.l2.s,  TL.l2.d),  'right', STOP - SLEN * .63);
+      drawPetals  (ph(TL.pet.s, TL.pet.d));
+      drawStamens (ph(TL.stam.s,TL.stam.d));
+      drawCenter  (ph(TL.cent.s,TL.cent.d));
+      drawDew     (ph(TL.dew.s, TL.dew.d));
+
+      tick++;
+
+      if (!msgShown && tick >= TL.msg.s) {
+        msgShown = true;
+        document.getElementById('msg').classList.add('on');
+        spawnAll();
+      }
+
+      if (tick < TL.msg.s + 12) requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+
+    /* ── Particles ── */
+    function spawnAll() {
+      const pt   = document.getElementById('ptcl');
+      const cols = ['#f9a8d4','#fde68a','#bbf7d0','#c7d2fe','#fecaca','#fed7aa'];
+
+      for (let i = 0; i < 32; i++) {
+        const el  = document.createElement('div');
+        const sz  = 3 + Math.random() * 8;
+        const dur = 2 + Math.random() * 3;
+        const del = Math.random() * 3;
+        el.style.cssText = `
+          position:absolute;border-radius:50%;
+          width:${sz}px;height:${sz}px;
+          background:${cols[i % cols.length]};
+          left:${3 + Math.random()*94}%;
+          bottom:${10 + Math.random()*55}%;
+          opacity:0;
+          animation:rise ${dur}s ease-out ${del}s forwards;
+        `;
+        pt.appendChild(el);
+      }
+
+      for (let i = 0; i < 20; i++) {
+        const el  = document.createElement('div');
+        const sz  = 10 + Math.random() * 14;
+        const c   = cols[Math.floor(Math.random() * 3)];
+        const dur = 4 + Math.random() * 5;
+        const del = Math.random() * 7;
+        el.innerHTML = `<svg width="${sz}" height="${sz*1.4}" viewBox="0 0 20 28">
+          <path d="M10 28 C4 20 0 14 10 0 C20 14 16 20 10 28Z" fill="${c}" opacity=".82"/>
+        </svg>`;
+        el.style.cssText = `
+          position:absolute;
+          left:${2 + Math.random()*96}%;
+          top:-40px;opacity:0;
+          animation:fall ${dur}s linear ${del}s forwards;
+        `;
+        pt.appendChild(el);
+      }
+    }
+  </script>
+
+</body>
+</html>
